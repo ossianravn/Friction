@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 
 import { FrictionFailure } from "../domain/failures.js";
+import { attachDashValues } from "./option-values.js";
 import { parseLifecycleCommand } from "./parse-lifecycle.js";
 import { parsePublish } from "./parse-publish.js";
 import { parseReadCommand } from "./parse-read.js";
@@ -8,20 +9,25 @@ import { parseSetup } from "./parse-setup.js";
 import type { ParsedRequest } from "./requests.js";
 
 function parseAdd(arguments_: readonly string[]): ParsedRequest {
+  const options = {
+    stdin: { type: "boolean" as const },
+    source: { type: "string" as const },
+    model: { type: "string" as const },
+    area: { type: "string" as const },
+    impact: { type: "string" as const, multiple: true as const },
+    json: { type: "boolean" as const },
+    help: { type: "boolean" as const },
+    version: { type: "boolean" as const },
+  };
   const parsed = parseArgs({
-    args: [...arguments_],
+    args: attachDashValues(
+      arguments_,
+      ["--model"],
+      Object.keys(options).map((name) => `--${name}`),
+    ),
     allowPositionals: true,
     strict: true,
-    options: {
-      stdin: { type: "boolean" },
-      source: { type: "string" },
-      model: { type: "string" },
-      area: { type: "string" },
-      impact: { type: "string", multiple: true },
-      json: { type: "boolean" },
-      help: { type: "boolean" },
-      version: { type: "boolean" },
-    },
+    options,
   });
 
   if (parsed.values["version"] === true) {

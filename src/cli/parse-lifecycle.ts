@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 
 import { FrictionFailure } from "../domain/failures.js";
+import { attachDashValues } from "./option-values.js";
 import type { ParsedRequest } from "./requests.js";
 
 export function parseLifecycleCommand(
@@ -26,7 +27,11 @@ export function parseLifecycleCommand(
           version: { type: "boolean" as const },
         };
   const parsed = parseArgs({
-    args: [...arguments_],
+    args: attachDashValues(
+      arguments_,
+      ["--note", "--verification"],
+      Object.keys(options).map((name) => `--${name}`),
+    ),
     allowPositionals: true,
     strict: true,
     options,
