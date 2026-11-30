@@ -1,6 +1,6 @@
 {
   "name": "@ossianravn/friction",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A local-first feedback loop for coding agents and agent frameworks.",
   "keywords": [
     "codex",
