@@ -119,6 +119,11 @@ test("human output is structured and color follows terminal conventions", () => 
   assert.match(stats, /Friction statistics/u);
   assert.match(stats, /Summary/u);
   assert.match(stats, /By status/u);
+  assert.match(stats, /By area/u);
+  assert.doesNotMatch(
+    renderStats({ ...statsData, byArea: { none: 2 }, byImpact: {} }, piped),
+    /By area|By impact/u,
+  );
   assert.match(stats, /Privacy/u);
   assert.doesNotMatch(stats, escapeSequence);
 

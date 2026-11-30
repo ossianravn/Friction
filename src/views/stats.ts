@@ -167,8 +167,13 @@ export function renderStats(
     ],
     renderCountSection("By status", data.byStatus, options),
     renderCountSection("By repository", data.byRepository, options),
-    renderCountSection("By area", data.byArea, options),
-    renderCountSection("By impact", data.byImpact, options),
+    // Area and impact are optional and usually absent; show them only when recorded.
+    ...(Object.keys(data.byArea).some((area) => area !== "none")
+      ? [renderCountSection("By area", data.byArea, options)]
+      : []),
+    ...(Object.keys(data.byImpact).length > 0
+      ? [renderCountSection("By impact", data.byImpact, options)]
+      : []),
     renderCountSection("By source", data.bySource, options),
     renderCountSection("By day", data.byDay, options),
     [
