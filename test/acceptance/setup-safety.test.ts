@@ -20,7 +20,21 @@ test("standard setup is preview-first, idempotent, reversible, and conflict-safe
   const context = await makeAcceptanceFixture("friction-setup-safe-");
   await runGit(context.work, ["init", "--quiet"]);
   const agentsPath = path.join(context.work, "AGENTS.md");
-  const original = Buffer.from("# Existing\r\n\r\nKeep this byte-for-byte.", "utf8");
+  // The fenced example quotes Friction's markers; it is documentation, not a managed block.
+  const original = Buffer.from(
+    [
+      "# Existing",
+      "",
+      "```md",
+      "<!-- friction:managed:start v1 -->",
+      "quoted example",
+      "<!-- friction:managed:end v1 -->",
+      "```",
+      "",
+      "Keep this byte-for-byte.",
+    ].join("\r\n"),
+    "utf8",
+  );
   await writeFile(agentsPath, original);
   const before = await treeBytes(context.work);
 

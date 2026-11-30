@@ -26,9 +26,32 @@ function newlineFor(bytes: Buffer): "\n" | "\r\n" {
   return bytes.includes(Buffer.from("\r\n")) ? "\r\n" : "\n";
 }
 
+// Offsets of a marker that stands alone on a line outside fenced code. A file that only
+// quotes the markers (documentation, a pasted example) does not contain a managed block.
+function markerOffsets(text: string, marker: string): number[] {
+  const offsets: number[] = [];
+  let fence: string | null = null;
+  let offset = 0;
+
+  for (const line of text.split("\n")) {
+    const content = line.endsWith("\r") ? line.slice(0, -1) : line;
+    const fenceMark = /^ {0,3}(`{3,}|~{3,})/.exec(content)?.[1]?.[0];
+
+    if (fenceMark !== undefined) {
+      fence = fence === null ? fenceMark : fence === fenceMark ? null : fence;
+    } else if (fence === null && content.trimEnd() === marker) {
+      offsets.push(offset);
+    }
+
+    offset += line.length + 1;
+  }
+
+  return offsets;
+}
+
 function markerRange(text: string): { start: number; end: number } | null {
-  const starts = [...text.matchAll(new RegExp(startMarker, "g"))];
-  const ends = [...text.matchAll(new RegExp(endMarker, "g"))];
+  const starts = markerOffsets(text, startMarker);
+  const ends = markerOffsets(text, endMarker);
 
   if (starts.length === 0 && ends.length === 0) {
     return null;
@@ -38,10 +61,10 @@ function markerRange(text: string): { start: number; end: number } | null {
     throw new FrictionFailure("setup_conflict");
   }
 
-  let start = starts[0]!.index;
-  let end = ends[0]!.index + endMarker.length;
+  let start = starts[0]!;
+  let end = ends[0]! + endMarker.length;
 
-  if (ends[0]!.index < start) {
+  if (ends[0]! < start) {
     throw new FrictionFailure("setup_conflict");
   }
 
