@@ -17,8 +17,37 @@ export type SetupAssets = {
   captureShared: string;
   capturePosix: string;
   capturePowerShell: string;
+  fixInSession: string;
   skills: SkillAsset[];
 };
+
+/**
+ * Capture guidance in both shapes setup can install. `mode` says which one the user
+ * asked for; "keep" means no preference, so whatever is already installed stays.
+ */
+export type InstructionContent = {
+  plain: Buffer;
+  withFix: Buffer;
+  marker: string;
+  mode: "on" | "off" | "keep";
+};
+
+export function isInstructionContent(
+  value: Buffer | InstructionContent,
+): value is InstructionContent {
+  return !Buffer.isBuffer(value);
+}
+
+/** Picks the variant to install, given the bytes currently at the target (if any). */
+export function resolveInstruction(
+  content: InstructionContent,
+  existing: Buffer | null,
+): Buffer {
+  const enabled = content.mode === "keep"
+    ? existing !== null && existing.includes(content.marker)
+    : content.mode === "on";
+  return enabled ? content.withFix : content.plain;
+}
 
 async function readDirectory(
   directory: string,
@@ -49,11 +78,13 @@ async function readDirectory(
 
 export async function loadSetupAssets(): Promise<SetupAssets> {
   const instructionRoot = path.join(packageRoot, "assets", "instructions");
-  const [captureShared, capturePosix, capturePowerShell] = await Promise.all([
-    readFile(path.join(instructionRoot, "capture-shared.md"), "utf8"),
-    readFile(path.join(instructionRoot, "capture-posix.md"), "utf8"),
-    readFile(path.join(instructionRoot, "capture-powershell.md"), "utf8"),
-  ]);
+  const [captureShared, capturePosix, capturePowerShell, fixInSession] =
+    await Promise.all([
+      readFile(path.join(instructionRoot, "capture-shared.md"), "utf8"),
+      readFile(path.join(instructionRoot, "capture-posix.md"), "utf8"),
+      readFile(path.join(instructionRoot, "capture-powershell.md"), "utf8"),
+      readFile(path.join(instructionRoot, "fix-in-session.md"), "utf8"),
+    ]);
   const skills: SkillAsset[] = [];
 
   for (const skillName of ["friction-review", "friction-fix"] as const) {
@@ -69,16 +100,30 @@ export async function loadSetupAssets(): Promise<SetupAssets> {
     }
   }
 
-  return { captureShared, capturePosix, capturePowerShell, skills };
+  return { captureShared, capturePosix, capturePowerShell, fixInSession, skills };
+}
+
+export function fixInSessionMarker(assets: SetupAssets): string {
+  return assets.fixInSession.split("\n", 1)[0]!.trim();
 }
 
 export function captureInstruction(
   assets: SetupAssets,
   source: Source,
   transport: CaptureTransport,
-): Buffer {
+  mode: InstructionContent["mode"],
+): InstructionContent {
   const command = captureCommand(assets, source, transport);
-  return Buffer.from(assets.captureShared.replace("{{COMMAND}}", command), "utf8");
+  const plain = assets.captureShared
+    .replace("{{COMMAND}}", () => command)
+    .replaceAll("{{SOURCE}}", source);
+
+  return {
+    plain: Buffer.from(plain, "utf8"),
+    withFix: Buffer.from(`${plain}\n${assets.fixInSession}`, "utf8"),
+    marker: fixInSessionMarker(assets),
+    mode,
+  };
 }
 
 function captureCommand(
@@ -107,8 +152,12 @@ export function genericCaptureSnippet(
   assets: SetupAssets,
   source: Source,
   transport: CaptureTransport,
+  mode: InstructionContent["mode"],
 ): string {
-  const guidance = captureInstruction(assets, source, transport)
+  const guidance = resolveInstruction(
+    captureInstruction(assets, source, transport, mode),
+    null,
+  )
     .toString("utf8")
     .trimEnd();
   const skills = `Skills: ${packagedSkillPaths().join(", ")}`;

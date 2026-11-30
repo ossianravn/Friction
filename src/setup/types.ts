@@ -40,6 +40,7 @@ export type SetupPlan = {
   coverage: ScopeCapability;
   manualSteps: string[];
   snippet: string | null;
+  fixInSession: boolean;
   warnings: SetupWarning[];
 };
 
@@ -58,4 +59,5 @@ export type SetupData = {
   mutations: Array<{ path: string; kind: SetupTargetKind; state: MutationState }>;
   manualSteps: string[];
   snippet: string | null;
+  fixInSession: boolean;
 };

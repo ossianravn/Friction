@@ -41,6 +41,7 @@ export async function executeSetup(
   const lines = [
     `${result.data.action} ${result.data.integration} (${result.data.scope}): ${result.data.state}`,
     `ready: ${result.data.ready ? "yes" : "no"}`,
+    `fix in session: ${result.data.fixInSession ? "on" : "off"}`,
     ...result.data.mutations.map(
       (mutation) => `${mutation.state} ${mutation.kind} ${mutation.path}`,
     ),

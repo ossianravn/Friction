@@ -23,6 +23,24 @@ qualitatively from recurrence, day span, repository spread, and consequential im
 use recency only as a tiebreaker. Do not invent numeric precision. When naming one worst
 cluster, explain the deciding factors and name the runner-up.
 
+## Name the owner of each fix
+
+A cluster is only actionable once it is clear where the fix lives. Give each one owner:
+
+- **This repository:** its code, docs, scripts, tests, configuration, or checked-in agent
+  instructions. Recommend the smallest change here.
+- **Another repository:** the same kinds of files elsewhere. Name that repository; the
+  fix belongs in a session working there.
+- **The user's agent rules:** behaviour that recurs across repositories because of how
+  the harness, shell, or operating system works. Recommend the exact rule text to add to
+  the user's always-loaded instructions. A signature seen in several repositories almost
+  always belongs here, not in any one of them.
+- **A tool or service:** a defect only its maintainer can remove. Recommend a rule that
+  records the workaround if it keeps costing time, and an upstream report if warranted.
+
+A note may open with `[repo]`, `[rules]`, `[tool]`, or `[unknown]`. Treat that as the
+recording agent's guess and confirm it against what you inspect.
+
 ## Verify skeptically
 
 For each high-priority cluster:

@@ -65,6 +65,30 @@ test("standard setup is preview-first, idempotent, reversible, and conflict-safe
     home: context.home,
   }));
   assert.equal(repeated.data["state"], "noop");
+  assert.equal(repeated.data["fixInSession"], false);
+  assert.deepEqual(await treeBytes(context.work), installedTree);
+
+  const fixHeading = Buffer.from("### Fix repository friction before you finish");
+  const fixOn = envelope(await runFriction({
+    arguments: ["setup", "standard", "--fix-in-session", "on", "--apply", "--json"],
+    cwd: context.work,
+    home: context.home,
+  }));
+  assert.equal(fixOn.data["fixInSession"], true);
+  assert.equal((await readFile(agentsPath)).includes(fixHeading), true);
+  const fixKept = envelope(await runFriction({
+    arguments: ["setup", "standard", "--json"],
+    cwd: context.work,
+    home: context.home,
+  }));
+  assert.equal(fixKept.data["state"], "noop");
+  assert.equal(fixKept.data["fixInSession"], true);
+  const fixOff = envelope(await runFriction({
+    arguments: ["setup", "standard", "--fix-in-session", "off", "--apply", "--json"],
+    cwd: context.work,
+    home: context.home,
+  }));
+  assert.equal(fixOff.data["fixInSession"], false);
   assert.deepEqual(await treeBytes(context.work), installedTree);
 
   const undone = await runFriction({

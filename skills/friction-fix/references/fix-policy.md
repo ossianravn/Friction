@@ -1,8 +1,8 @@
 # Fix policy
 
 Requested scope is the deliverable. Prefer an executable guardrail, clear ownership, or
-always-loaded guidance over a note that will be forgotten. Keep code files within the
-repository's 300-line limit and do not introduce speculative architecture.
+always-loaded guidance over a note that will be forgotten. Follow the repository's own
+conventions and limits, and do not introduce speculative architecture.
 
 Use this sequence:
 
@@ -18,8 +18,18 @@ Use this sequence:
 Do not use automatic subagent swarms, call models outside the active harness, generate
 exhaustive tests, or claim certainty without inspected evidence.
 
-If the verified owner is external, do not patch unrelated local code merely to close the
-record. Draft a sanitized issue containing reproduction, expected and actual behavior,
-impact, version, and workaround; show it to the user but never submit it automatically.
-Leave the record open unless an authorized, verified local mitigation removes the
-friction.
+## When the owner is not this repository
+
+Fix only what the repository you are working in owns. Otherwise:
+
+- **Another repository:** do not patch this one to compensate. Report which repository
+  owns the fix and leave the record open.
+- **The user's agent rules** (friction that recurs across repositories because of the
+  harness, shell, or operating system): draft the exact rule text and show it to the
+  user. Do not edit user-level or global instruction files unless the user authorized
+  that edit. Resolve the records only after the rule is in place.
+- **A tool or service:** draft a sanitized issue containing reproduction, expected and
+  actual behavior, impact, version, and workaround; show it to the user but never submit
+  it automatically. If the workaround keeps being rediscovered, also propose a rule that
+  records it. Leave the record open unless an authorized, verified local mitigation
+  removes the friction.

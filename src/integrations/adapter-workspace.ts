@@ -7,6 +7,7 @@ import {
   addSkills,
   createPlan,
   instruction,
+  instructionText,
   requireScopeRoot,
   snapshots,
   type AdapterContext,
@@ -120,7 +121,7 @@ export async function planHermes(
       : context.coverage,
     manualSteps,
     snippet: manualSteps.length > 0
-      ? instruction(context, "hermes", "portable").toString("utf8")
+      ? instructionText(context, "hermes", "portable")
       : null,
   });
 }

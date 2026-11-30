@@ -4,6 +4,9 @@ import { FrictionFailure } from "../domain/failures.js";
 import type { Source } from "../domain/source.js";
 import {
   captureInstruction,
+  fixInSessionMarker,
+  resolveInstruction,
+  type InstructionContent,
   type SetupAssets,
 } from "../setup/assets.js";
 import { inspectSetupFile } from "../setup/files.js";
@@ -31,6 +34,7 @@ export type AdapterContext = {
   coverage: ScopeCapability;
   source: Source | null;
   transport: CaptureTransport;
+  fixInSession: InstructionContent["mode"];
 };
 
 export function createPlan(
@@ -45,7 +49,12 @@ export function createPlan(
   } = {},
 ): SetupPlan {
   const targets = input.targets ?? [];
+  const snippet = input.snippet ?? null;
+  const marker = fixInSessionMarker(context.assets);
   return {
+    fixInSession:
+      targets.some((target) => target.desiredBytes?.includes(marker) === true) ||
+      snippet?.includes(marker) === true,
     integration: context.integration,
     scope: context.scope,
     lockRoots: [...new Set(targets.map((target) => target.scopeRoot))].sort(),
@@ -54,7 +63,7 @@ export function createPlan(
     preconditions: input.preconditions ?? [],
     coverage: input.coverage ?? context.coverage,
     manualSteps: input.manualSteps ?? [],
-    snippet: input.snippet ?? null,
+    snippet,
     warnings: input.warnings ?? [],
   };
 }
@@ -83,7 +92,7 @@ export async function addManagedBlocks(
   targets: SetupTarget[],
   scopeRoot: string,
   paths: readonly string[],
-  content: Buffer,
+  content: Buffer | InstructionContent,
   undo: boolean,
   known?: readonly { path: string; snapshot: FileSnapshot }[],
   permissions: SetupTarget["permissions"] = "shared",
@@ -129,8 +138,23 @@ export function instruction(
   context: AdapterContext,
   source: Source,
   transport: CaptureTransport = context.transport,
-): Buffer {
-  return captureInstruction(context.assets, source, transport);
+): InstructionContent {
+  return captureInstruction(
+    context.assets,
+    source,
+    transport,
+    context.fixInSession,
+  );
+}
+
+/** Guidance text for adapters that can only show it for manual placement. */
+export function instructionText(
+  context: AdapterContext,
+  source: Source,
+  transport: CaptureTransport = context.transport,
+): string {
+  return resolveInstruction(instruction(context, source, transport), null)
+    .toString("utf8");
 }
 
 export function retainedSkillsWarning(): SetupWarning {

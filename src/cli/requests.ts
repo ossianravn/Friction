@@ -56,6 +56,7 @@ export type ParsedRequest =
       workspace: string | undefined;
       source: string | undefined;
       shell: string | undefined;
+      fixInSession: string | undefined;
       apply: boolean;
       undo: boolean;
     }

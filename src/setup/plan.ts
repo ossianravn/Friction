@@ -39,6 +39,8 @@ export type BuildSetupInput = {
   workspace: string | undefined;
   source: Source | undefined;
   transport: CaptureTransport | undefined;
+  /** Omit to keep whichever guidance variant is already installed. */
+  fixInSession?: "on" | "off";
 };
 
 function overallState(targets: readonly SetupTarget[]): MutationState {
@@ -120,9 +122,15 @@ export async function buildSetupPlan(input: BuildSetupInput): Promise<SetupPlan>
       coverage: capability("generic", input.scope),
       source,
       transport,
+      fixInSession: input.fixInSession ?? "keep",
     };
     return createPlan(context, {
-      snippet: genericCaptureSnippet(assets, source, transport),
+      snippet: genericCaptureSnippet(
+        assets,
+        source,
+        transport,
+        context.fixInSession,
+      ),
       manualSteps: [
         "Place the shown capture guidance and packaged skills in the target agent environment.",
       ],
@@ -141,6 +149,7 @@ export async function buildSetupPlan(input: BuildSetupInput): Promise<SetupPlan>
     coverage: capability(input.integration, input.scope),
     source: input.source ?? null,
     transport: input.transport ?? defaultTransport(input.integration),
+    fixInSession: input.fixInSession ?? "keep",
   };
 
   switch (input.integration) {
@@ -218,5 +227,6 @@ export function setupData(plan: SetupPlan, applied: boolean): SetupData {
     })),
     manualSteps: plan.manualSteps,
     snippet: plan.snippet,
+    fixInSession: plan.fixInSession,
   };
 }

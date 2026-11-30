@@ -161,7 +161,7 @@ export const commandContract: Record<ImplementedCommand, CommandContract> = {
     purpose: "Preview or manage agent instructions and skills.",
     syntax: [
       "friction setup --list",
-      "friction setup INTEGRATION [--scope user|repo|workspace] [--workspace PATH] [--undo] [--apply]",
+      "friction setup INTEGRATION [--scope user|repo|workspace] [--workspace PATH] [--fix-in-session on|off] [--undo] [--apply]",
       "friction setup generic [--source ID] [--shell posix|powershell|portable]",
     ],
     options: [
@@ -170,6 +170,11 @@ export const commandContract: Record<ImplementedCommand, CommandContract> = {
       { name: "--workspace PATH", description: "Select an explicit workspace for workspace scope." },
       { name: "--source ID", description: "Set the generic adapter's source identifier." },
       { name: "--shell SHELL", description: "Set the generic capture transport." },
+      {
+        name: "--fix-in-session on|off",
+        description:
+          "Also tell agents to fix small repository-owned friction before finishing and resolve the note; omitted keeps what is installed, off by default.",
+      },
       { name: "--undo", description: "Plan removal of known managed content." },
       { name: "--apply", description: "Apply the setup or undo plan." },
     ],

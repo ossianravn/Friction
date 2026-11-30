@@ -14,6 +14,7 @@ export function parseSetup(arguments_: readonly string[]): ParsedRequest {
       workspace: { type: "string" },
       source: { type: "string" },
       shell: { type: "string" },
+      "fix-in-session": { type: "string" },
       apply: { type: "boolean" },
       undo: { type: "boolean" },
       json: { type: "boolean" },
@@ -38,7 +39,8 @@ export function parseSetup(arguments_: readonly string[]): ParsedRequest {
       parsed.values["scope"] !== undefined ||
       parsed.values["workspace"] !== undefined ||
       parsed.values["source"] !== undefined ||
-      parsed.values["shell"] !== undefined
+      parsed.values["shell"] !== undefined ||
+      parsed.values["fix-in-session"] !== undefined
     ) {
       throw new FrictionFailure("invalid_input");
     }
@@ -58,6 +60,7 @@ export function parseSetup(arguments_: readonly string[]): ParsedRequest {
     workspace: parsed.values["workspace"],
     source: parsed.values["source"],
     shell: parsed.values["shell"],
+    fixInSession: parsed.values["fix-in-session"],
     apply: parsed.values["apply"] ?? false,
     undo: parsed.values["undo"] ?? false,
   };

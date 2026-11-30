@@ -1,4 +1,9 @@
 import { FrictionFailure } from "../domain/failures.js";
+import {
+  isInstructionContent,
+  resolveInstruction,
+  type InstructionContent,
+} from "./assets.js";
 import { inspectSetupFile, setupFileDigest } from "./files.js";
 import { knownManagedDigests } from "./managed-assets.js";
 import { applyManagedBlock, removeManagedBlock } from "./managed-block.js";
@@ -12,11 +17,14 @@ export async function planOwnedFile(
   assetId: string,
   scopeRoot: string,
   targetPath: string,
-  desired: Buffer,
+  content: Buffer | InstructionContent,
   undo: boolean,
   permissions: SetupTarget["permissions"] = "shared",
 ): Promise<SetupTarget> {
   const snapshot = await inspectSetupFile(scopeRoot, targetPath);
+  const desired = isInstructionContent(content)
+    ? resolveInstruction(content, snapshot.exists ? snapshot.bytes : null)
+    : content;
   const desiredDigest = setupFileDigest(desired);
   const knownDigests = knownManagedDigests(assetId);
 
@@ -59,12 +67,15 @@ export function ownedFileState(
 export async function planManagedBlock(
   scopeRoot: string,
   targetPath: string,
-  content: Buffer,
+  instruction: Buffer | InstructionContent,
   undo: boolean,
   knownSnapshot?: FileSnapshot,
   permissions: SetupTarget["permissions"] = "shared",
 ): Promise<SetupTarget> {
   const snapshot = knownSnapshot ?? await inspectSetupFile(scopeRoot, targetPath);
+  const content = isInstructionContent(instruction)
+    ? resolveInstruction(instruction, snapshot.exists ? snapshot.bytes : null)
+    : instruction;
 
   try {
     if (undo) {

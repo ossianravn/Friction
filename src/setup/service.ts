@@ -17,6 +17,7 @@ export type SetupInput = {
   workspace: string | undefined;
   source: string | undefined;
   shell: string | undefined;
+  fixInSession: string | undefined;
   apply: boolean;
   undo: boolean;
 };
@@ -52,6 +53,10 @@ export async function runSetup(input: SetupInput): Promise<SetupResult> {
       (input.integration !== "generic" || !isSource(input.source))) ||
     (input.shell !== undefined &&
       (input.integration !== "generic" || !isCaptureTransport(input.shell))) ||
+    (input.fixInSession !== undefined &&
+      ((input.fixInSession !== "on" && input.fixInSession !== "off") ||
+        input.undo ||
+        input.integration === "skills")) ||
     (input.integration === "generic" &&
       (input.scope !== undefined ||
         input.workspace !== undefined ||
@@ -69,6 +74,9 @@ export async function runSetup(input: SetupInput): Promise<SetupResult> {
     workspace: input.workspace,
     source: input.source,
     transport: input.shell,
+    ...(input.fixInSession === undefined
+      ? {}
+      : { fixInSession: input.fixInSession as "on" | "off" }),
   });
 
   if (input.apply) {

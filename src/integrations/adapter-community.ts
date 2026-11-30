@@ -6,6 +6,7 @@ import {
   addSkills,
   createPlan,
   instruction,
+  instructionText,
   requireScopeRoot,
   retainedSkillsWarning,
   snapshots,
@@ -82,7 +83,7 @@ export async function planOpenCode(
       : context.coverage,
     manualSteps,
     snippet: manualSteps.length > 0
-      ? instruction(context, source, "portable").toString("utf8")
+      ? instructionText(context, source, "portable")
       : null,
     warnings: sharedUndoWarnings(context),
   });
@@ -153,6 +154,6 @@ export async function planWarp(context: AdapterContext): Promise<SetupPlan> {
         ],
     snippet: context.undo
       ? null
-      : instruction(context, "warp", "portable").toString("utf8"),
+      : instructionText(context, "warp", "portable"),
   });
 }

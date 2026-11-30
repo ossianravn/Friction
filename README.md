@@ -47,8 +47,12 @@ remain outside the supported baseline.
 6. The agent fixes that problem, verifies the original path, and marks only the addressed
    notes as resolved.
 
-Friction calls each note an **observation**. An observation is one or two sentences about
-what the agent was trying to do, what got in the way, and what effect that had.
+Friction calls each note an **observation**. An observation is a short account of what
+the agent was trying to do, what got in the way, what effect that had, and where the fix
+probably belongs: this repository, your own agent rules, or an outside tool.
+
+If you would rather not run that loop by hand for small things, turn on
+[fix in session](#let-the-agent-fix-small-things-itself).
 
 ## Get started
 
@@ -204,6 +208,21 @@ Setup adds up to three things to the selected coding agent:
 - a short instruction explaining when to record an observation;
 - a `friction-review` skill for read-only analysis; and
 - a `friction-fix` skill for explicitly authorized fixes.
+
+### Let the agent fix small things itself
+
+By default an agent only records friction. Add `--fix-in-session on` and the installed
+instruction also tells it to fix what it just recorded when the cause is in the repository
+it is working in and the fix is small and safe (a doc line, a script, a configuration
+value, a guardrail), verify it, and resolve the note before it reports the task as done:
+
+```sh
+friction setup claude-code --fix-in-session on --apply
+```
+
+Anything that needs a design decision, lives outside the repository, or would delay the
+task is still only recorded, and named in the agent's final report. The setting stays on
+when you re-run setup or upgrade; turn it off with `--fix-in-session off`.
 
 On native Windows, Codex receives a PowerShell capture instruction with explicit no-BOM
 UTF-8 handling. Claude Code receives its documented POSIX/Git Bash form. Portable
@@ -456,7 +475,8 @@ Friction is designed to make its boundaries understandable:
   included in exports or published records.
 - Capture never changes your current repository.
 - Setup, undo, publish, and purge make no changes unless you add `--apply`.
-- Review is read-only. Fixing, sharing, and deletion require separate explicit requests.
+- Review is read-only. Sharing and deletion require separate explicit requests. Fixing
+  requires one too, unless you turned on fix in session for small repository-owned fixes.
 
 Default private storage locations:
 
