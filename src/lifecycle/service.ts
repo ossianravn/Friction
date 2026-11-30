@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import {
   isSource,
   type FrictionEvent,
@@ -8,9 +10,8 @@ import {
   LIFECYCLE_VERIFICATION_MAX_BYTES,
 } from "../domain/limits.js";
 import { systemClock, type Clock } from "../platform/clock.js";
-import { createEventId } from "../platform/ids.js";
 import { redact } from "../security/redact.js";
-import { writeEvent } from "../storage/event-store.js";
+import { writeEventIfAbsent } from "../storage/event-store.js";
 import { loadEvents } from "../storage/load-events.js";
 import { resolveFrictionPaths } from "../storage/paths.js";
 import { CLI_VERSION } from "../version.js";
@@ -52,6 +53,16 @@ function validateOptionalText(
   }
 
   return normalized;
+}
+
+// The id follows from the observation and how many lifecycle events it already has. Two
+// processes that resolve (or reopen) the same observation at the same moment therefore aim
+// at the same file, and the store's exclusive create lets only one of them write.
+function lifecycleEventId(observationId: string, priorLifecycleEvents: number): string {
+  const digest = createHash("sha256")
+    .update(`${observationId}:${priorLifecycleEvents}`)
+    .digest("hex");
+  return `evt_${digest.slice(0, 32)}`;
 }
 
 function screen(value: string | null): ReturnType<typeof redact> | null {
@@ -112,9 +123,14 @@ export async function changeLifecycle(
     };
   }
 
+  const priorLifecycleEvents = loaded.events.filter(
+    ({ event }) =>
+      event.observationId === input.observationId &&
+      event.eventType !== "observation",
+  ).length;
   const base = {
     schemaVersion: 1 as const,
-    eventId: createEventId(),
+    eventId: lifecycleEventId(input.observationId, priorLifecycleEvents),
     observationId: input.observationId,
     createdAt: clock.now().toISOString(),
     actor: source,
@@ -135,13 +151,14 @@ export async function changeLifecycle(
           verification: verification?.text ?? null,
         }
       : { ...base, eventType: "reopened" };
-  const stored = await writeEvent(paths, event);
+  // False means another process made this same change first; the outcome is the same.
+  const written = await writeEventIfAbsent(paths, event);
 
   return {
     observationId: input.observationId,
-    changed: true,
+    changed: written,
     status: targetStatus,
-    lifecycleEventId: stored.eventId,
+    lifecycleEventId: written ? event.eventId : null,
     eventFindingCount: loaded.findings.length,
     corpusFindingCount: folded.findings.length,
   };

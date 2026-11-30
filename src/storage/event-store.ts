@@ -16,6 +16,31 @@ function serialize(event: FrictionEvent): Uint8Array {
   return Buffer.from(`${JSON.stringify(event, null, 2)}\n`, "utf8");
 }
 
+/**
+ * Installs an event under exactly the id it carries. Returns false when that file already
+ * exists, which is how two processes making the same change find out that one of them won.
+ */
+export async function writeEventIfAbsent(
+  paths: FrictionPaths,
+  event: FrictionEvent,
+): Promise<boolean> {
+  try {
+    await ensureEventStore(paths);
+    const result = await installPrivateFileExclusively(
+      paths.temporary,
+      path.join(paths.events, `${event.eventId}.json`),
+      serialize(event),
+    );
+    return result === "installed";
+  } catch (error) {
+    if (error instanceof FrictionFailure) {
+      throw error;
+    }
+
+    throw new FrictionFailure("io_error");
+  }
+}
+
 export async function writeEvent(
   paths: FrictionPaths,
   event: FrictionEvent,

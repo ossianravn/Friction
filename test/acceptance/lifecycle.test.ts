@@ -101,7 +101,7 @@ test("resolve and reopen append deterministic lifecycle state and remain idempot
 
   const reopened = envelope(
     await runFriction({
-      arguments: ["reopen", firstId, "--note", "The behavior recurred.", "--json"],
+      arguments: ["reopen", firstId, "--note", "- The behavior recurred.", "--json"],
       cwd: context.work,
       home: context.home,
     }),
@@ -119,4 +119,21 @@ test("resolve and reopen append deterministic lifecycle state and remain idempot
   ).data;
   assert.equal(reopenedAgain["changed"], false);
   assert.equal((await eventNames(context.home)).length, 4);
+
+  // Processes that make the same change at the same moment write it once.
+  const simultaneous = await Promise.all(
+    Array.from({ length: 4 }, () =>
+      runFriction({
+        arguments: ["resolve", firstId, "--json"],
+        cwd: context.work,
+        home: context.home,
+      }),
+    ),
+  );
+  assert.equal(simultaneous.every((result) => result.code === 0), true);
+  assert.equal(
+    simultaneous.filter((result) => envelope(result).data["changed"] === true).length,
+    1,
+  );
+  assert.equal((await eventNames(context.home)).length, 5);
 });
