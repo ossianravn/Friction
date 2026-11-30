@@ -1,6 +1,7 @@
 export const windowsAclFunctions = String.raw`
 $current = [Security.Principal.WindowsIdentity]::GetCurrent().User
 $system = [Security.Principal.SecurityIdentifier]::new('S-1-5-18')
+$administrators = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
 $fullControl = [Security.AccessControl.FileSystemRights]::FullControl
 $allow = [Security.AccessControl.AccessControlType]::Allow
 $none = [Security.AccessControl.PropagationFlags]::None
@@ -25,7 +26,11 @@ function Test-PrivateAcl($target, $directory) {
     [IO.File]::GetAccessControl($target, $sections)
   }
   $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
-  $ownerMatches = $owner.Value -eq $current.Value
+  # A file created by an elevated account is owned by the Administrators group, not the
+  # user. That grants no access: the access rules still name only the user and SYSTEM,
+  # and an administrator could take ownership regardless. Directories stay strict.
+  $ownerMatches = $owner.Value -eq $current.Value -or
+    (-not $directory -and $owner.Value -eq $administrators.Value)
   $inheritanceProtected = $acl.AreAccessRulesProtected
   $rules = $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
   $expectedInheritance = if ($directory) {

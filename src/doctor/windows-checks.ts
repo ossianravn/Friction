@@ -1,4 +1,4 @@
-import { lstat } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
 import path from "node:path";
 
 import {
@@ -38,10 +38,15 @@ async function aclDirectoryCheck(
     const acl = await verifyPrivateDirectory(target);
 
     if (!acl.ok) {
+      // An empty one is usually left over from a first run that was killed before the
+      // directory could be made private. Friction never changes a directory it finds.
+      const empty = (await readdir(target)).length === 0;
       return {
         name,
         status: "error",
-        message: `${name} does not match the private Windows ACL policy.`,
+        message: empty
+          ? `${name} does not match the private Windows ACL policy and is empty; delete it and run the command again.`
+          : `${name} does not match the private Windows ACL policy.`,
       };
     }
 
@@ -146,8 +151,12 @@ export async function windowsPrivateStoreChecks(
     }
   }
 
+  // A finding about one file's own ACL is reported, but the directory ACL is what gates
+  // reading, so doctor still goes on to check the events themselves.
   return {
     checks,
-    safeToRead: !checks.some((check) => check.status === "error"),
+    safeToRead: !checks.some(
+      (check) => check.status === "error" && check.name !== "event-file-acl",
+    ),
   };
 }

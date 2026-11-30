@@ -1,4 +1,4 @@
-import { mkdir, readdir } from "node:fs/promises";
+import { mkdir, readdir, rmdir } from "node:fs/promises";
 import path from "node:path";
 
 import { FrictionFailure } from "../domain/failures.js";
@@ -63,9 +63,17 @@ async function ensureWindowsDirectory(directory: string): Promise<void> {
     throw error;
   }
 
-  await inspectWindowsPathComponents(volumeRoot, directory, "directory");
-  await securePrivateDirectory(directory);
-  requireSafeAcl(await verifyPrivateDirectory(directory));
+  try {
+    await inspectWindowsPathComponents(volumeRoot, directory, "directory");
+    // Securing verifies the result in the same launch and throws unless it is private.
+    await securePrivateDirectory(directory);
+  } catch (error) {
+    // Never leave behind a directory this run created but could not make private: later
+    // runs only verify existing directories, so it would block the store for good.
+    // rmdir removes it only while it is still empty.
+    await rmdir(directory).catch(() => undefined);
+    throw error;
+  }
 }
 
 async function assertKnownWindowsLayout(paths: FrictionPaths): Promise<void> {

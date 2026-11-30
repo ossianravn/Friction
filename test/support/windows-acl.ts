@@ -37,9 +37,11 @@ foreach ($identity in $expected) {
   if ($matching.Count -eq 0) { $missingCount++ }
 }
 $owner = $acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value
+# Files created by an elevated account (hosted CI) are owned by the Administrators group.
+$ownerExpected = $owner -eq $currentSid -or (-not $targetIsDirectory -and $owner -eq "S-1-5-32-544")
 [ordered]@{
-  ok = ($owner -eq $currentSid -and $unexpectedCount -eq 0 -and $missingCount -eq 0)
-  ownerMatches = ($owner -eq $currentSid)
+  ok = ($ownerExpected -and $unexpectedCount -eq 0 -and $missingCount -eq 0)
+  ownerMatches = $ownerExpected
   inheritanceProtected = [bool]$acl.AreAccessRulesProtected
   unexpectedAceCount = $unexpectedCount
   missingRuleCount = $missingCount
