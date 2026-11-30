@@ -113,5 +113,10 @@ export async function readStdinBody(stream: Readable): Promise<string> {
     }
   }
 
-  return Buffer.concat(chunks).toString("utf8");
+  try {
+    // Text in another encoding would be stored as replacement characters; refuse it instead.
+    return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+  } catch {
+    throw new FrictionFailure("invalid_input", "body_not_utf8");
+  }
 }

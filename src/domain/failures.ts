@@ -9,7 +9,6 @@ export const failureCodes = [
   "output_conflict",
   "publish_conflict",
   "safety_failure",
-  "indeterminate_store",
   "unsupported_platform",
   "corrupt_store",
 ] as const;
@@ -21,6 +20,7 @@ export const failureReasons = {
   body_too_large: "the note is larger than 4,096 bytes; shorten it and record it again",
   body_empty: "the note is empty",
   body_invalid: "the note contains a NUL character",
+  body_not_utf8: "the note is not valid UTF-8 text",
   source_invalid: "--source must be a short lowercase identifier such as claude-code",
   model_invalid: "--model is empty, too long, or contains a NUL character",
   area_invalid: "--area is not one of the supported areas; omit it if unsure",

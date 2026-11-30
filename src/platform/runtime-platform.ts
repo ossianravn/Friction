@@ -4,14 +4,6 @@ export const runtimePlatforms = ["darwin", "linux", "win32"] as const;
 
 export type RuntimePlatform = (typeof runtimePlatforms)[number];
 
-export const nativeWindowsBaseline = {
-  user: "Windows 11 x64",
-  ci: "windows-2025",
-  nodeMajor: 24,
-  privateStoreFileSystem: "NTFS",
-  privateStoreNetworkPaths: false,
-} as const;
-
 export function resolveRuntimePlatform(
   value: NodeJS.Platform = process.platform,
 ): RuntimePlatform {

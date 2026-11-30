@@ -61,11 +61,6 @@ export const errorRegistry: Record<FailureCode, ErrorDefinition> = {
     exitCode: exitCodes.safety,
     retryable: false,
   },
-  indeterminate_store: {
-    message: "Private-store rollback could not be confirmed.",
-    exitCode: exitCodes.safety,
-    retryable: false,
-  },
   unsupported_platform: {
     message: "This platform is not supported.",
     exitCode: exitCodes.safety,
