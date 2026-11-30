@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # contents: write creates the version tag and the GitHub release.
+  contents: write
   id-token: write
 
 concurrency:
@@ -24,7 +25,20 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - run: npm ci
+      # Fails before publishing when CHANGELOG.md has no section for this version.
+      - name: Read release notes from CHANGELOG.md
+        run: node scripts/release-notes.mjs > "$RUNNER_TEMP/release-notes.md"
       - run: npm publish --access public
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          gh release create "v$version" \
+            --target "$GITHUB_SHA" \
+            --title "v$version" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --latest
       # npm only reports a rejected trusted-publishing login in its debug log and then
       # fails with a bare E404. Print that reason so the cause is visible in the run.
       - name: Explain a failed trusted-publishing login
