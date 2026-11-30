@@ -109,7 +109,7 @@ function defaultTransport(
     return resolveRuntimePlatform() === "win32" ? "powershell" : "posix";
   }
 
-  return integration === "claude-code" ? "posix" : "portable";
+  return integration === "claude-code" ? "file" : "portable";
 }
 
 export async function buildSetupPlan(input: BuildSetupInput): Promise<SetupPlan> {

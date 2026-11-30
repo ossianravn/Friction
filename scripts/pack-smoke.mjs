@@ -90,6 +90,7 @@ try {
   await access(path.join(packageRoot, "assets", "instructions", "capture-shared.md"));
   await access(path.join(packageRoot, "assets", "instructions", "capture-posix.md"));
   await access(path.join(packageRoot, "assets", "instructions", "capture-powershell.md"));
+  await access(path.join(packageRoot, "assets", "instructions", "capture-file.md"));
   await access(path.join(packageRoot, "skills", "friction-review", "SKILL.md"));
   await access(path.join(packageRoot, "skills", "friction-fix", "SKILL.md"));
   await validatePackagedSkill(packageRoot, "friction-review");

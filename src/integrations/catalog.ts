@@ -89,7 +89,7 @@ export const integrationCatalog = [
     supportedScopes: ["user", "repo"],
     workspaceRequired: false,
     sourceOverride: false,
-    transports: ["posix"],
+    transports: ["file"],
     capabilities: [
       capability(
         "user", "managed", "managed", "local",

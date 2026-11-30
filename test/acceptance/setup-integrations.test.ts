@@ -103,13 +103,14 @@ test("local adapters honor native precedence, partial setup, and shared-skill ow
     environment,
   });
   assert.equal(claude.code, 0);
-  assert.match(
-    await readFile(
-      path.join(userHome, ".claude", "rules", "friction.md"),
-      "utf8",
-    ),
-    /--source claude-code/,
+  // Claude Code writes the note with its file tool; no shell parses the note text.
+  const claudeRule = await readFile(
+    path.join(userHome, ".claude", "rules", "friction.md"),
+    "utf8",
   );
+  assert.match(claudeRule, /friction add --stdin --source claude-code < "<note file>"/);
+  assert.equal(claudeRule.includes("<<"), false);
+  assert.equal(claudeRule.includes("If the shell rejects"), false);
 
   const fallbackPath = path.join(userHome, ".claude", "CLAUDE.md");
   await writeFile(fallbackPath, "# Existing OpenCode fallback\n");

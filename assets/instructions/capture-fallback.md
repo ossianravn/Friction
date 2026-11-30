@@ -1,0 +1,1 @@
+If the shell rejects that command (a long note with quotes can break it), save the note to a temporary file outside the repository and feed that file to `friction add --stdin --source {{SOURCE}}` as standard input. Try this once.

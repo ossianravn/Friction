@@ -225,7 +225,8 @@ task is still only recorded, and named in the agent's final report. The setting 
 when you re-run setup or upgrade; turn it off with `--fix-in-session off`.
 
 On native Windows, Codex receives a PowerShell capture instruction with explicit no-BOM
-UTF-8 handling. Claude Code receives its documented POSIX/Git Bash form. Portable
+UTF-8 handling. Claude Code, on every platform, writes the note with its file tool and
+feeds that file to `friction add --stdin`, so no shell parses the note text. Portable
 instructions include both POSIX and PowerShell forms. Setup preserves unrelated bytes,
 supports a custom `CODEX_HOME` or `CLAUDE_CONFIG_DIR` outside your user home, never edits
 a shell profile, and never installs the CLI. An instruction file that is not UTF-8 (for

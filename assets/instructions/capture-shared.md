@@ -13,8 +13,6 @@ State facts first; treat any cause or prevention as suspected unless verified. R
 
 {{COMMAND}}
 
-If the shell rejects that command (a long note with quotes can break it), save the note to a temporary file outside the repository and feed that file to `friction add --stdin --source {{SOURCE}}` as standard input. Try this once.
-
 The command prints the note's id. If you remove the cause yourself in this session, close the note with `friction resolve <id> --source {{SOURCE}} --note "<what changed>" --verification "<how you checked>"`.
 
 Do not record accomplishments, preference-only design criticism, ordinary mistakes unless they expose a missing guardrail, or the tracked bug itself; record only separate workflow friction it exposes. Never include secrets, transcripts, environment values, diffs, or raw or large output—summarize instead. Finish the immediate step, capture before context is lost, and continue the primary task. If capture still fails, continue and do not log that failure. Never review transcripts automatically.

@@ -18,7 +18,11 @@ export const captureTransports = ["posix", "powershell", "portable"] as const;
 
 export type IntegrationId = (typeof integrationIds)[number];
 export type SetupScope = (typeof setupScopes)[number];
-export type CaptureTransport = (typeof captureTransports)[number];
+/**
+ * "file" is internal to Claude Code: the agent writes the note with its file tool and
+ * redirects that file, so no shell ever parses the text. It is not a `--shell` value.
+ */
+export type CaptureTransport = (typeof captureTransports)[number] | "file";
 export type CapabilityMode = "managed" | "manual" | "unsupported";
 export type RuntimeMode = "local" | "workspace" | "remote-environment" | "unknown";
 export type SupportState =

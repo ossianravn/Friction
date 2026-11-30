@@ -9,6 +9,8 @@ const managedAssetDigests: Readonly<Record<string, readonly string[]>> = {
     "f784774eed4e6cf70be5c7aa43ca9f0358d17e5f52b52b3aeee884094f16a809",
     "ad93b980ea93bab8e048523eebb455ddedcf88c56437fb8f9df3bc40c24546c4",
     "2935c4d56c026607aaf20366afa0f252e2de43185c4a05bf7a8b83787a766965",
+    "68ff648076897f393cd71eec97a9a081723839786660d3e8db5b4c7fcdb73ee8",
+    "f781045b0cb9733b43b85d2ccdda53ceca0ea1899b151e3f443d0fc6d51b59df",
   ],
   "friction-review/SKILL.md": [
     "d6f9edeefa5db22a3bfe684bddc922ff1e84cba9acafa14e1f4acbe1e1203910",

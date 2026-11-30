@@ -17,6 +17,8 @@ export type SetupAssets = {
   captureShared: string;
   capturePosix: string;
   capturePowerShell: string;
+  captureFile: string;
+  captureFallback: string;
   fixInSession: string;
   skills: SkillAsset[];
 };
@@ -78,13 +80,22 @@ async function readDirectory(
 
 export async function loadSetupAssets(): Promise<SetupAssets> {
   const instructionRoot = path.join(packageRoot, "assets", "instructions");
-  const [captureShared, capturePosix, capturePowerShell, fixInSession] =
-    await Promise.all([
-      readFile(path.join(instructionRoot, "capture-shared.md"), "utf8"),
-      readFile(path.join(instructionRoot, "capture-posix.md"), "utf8"),
-      readFile(path.join(instructionRoot, "capture-powershell.md"), "utf8"),
-      readFile(path.join(instructionRoot, "fix-in-session.md"), "utf8"),
-    ]);
+  const read = (name: string) => readFile(path.join(instructionRoot, name), "utf8");
+  const [
+    captureShared,
+    capturePosix,
+    capturePowerShell,
+    captureFile,
+    captureFallback,
+    fixInSession,
+  ] = await Promise.all([
+    read("capture-shared.md"),
+    read("capture-posix.md"),
+    read("capture-powershell.md"),
+    read("capture-file.md"),
+    read("capture-fallback.md"),
+    read("fix-in-session.md"),
+  ]);
   const skills: SkillAsset[] = [];
 
   for (const skillName of ["friction-review", "friction-fix"] as const) {
@@ -100,7 +111,15 @@ export async function loadSetupAssets(): Promise<SetupAssets> {
     }
   }
 
-  return { captureShared, capturePosix, capturePowerShell, fixInSession, skills };
+  return {
+    captureShared,
+    capturePosix,
+    capturePowerShell,
+    captureFile,
+    captureFallback,
+    fixInSession,
+    skills,
+  };
 }
 
 export function fixInSessionMarker(assets: SetupAssets): string {
@@ -113,7 +132,10 @@ export function captureInstruction(
   transport: CaptureTransport,
   mode: InstructionContent["mode"],
 ): InstructionContent {
-  const command = captureCommand(assets, source, transport);
+  // A shell command can be rejected over quoting; the file form already avoids the shell.
+  const command = transport === "file"
+    ? captureCommand(assets, source, transport)
+    : `${captureCommand(assets, source, transport)}\n\n${assets.captureFallback.trimEnd()}`;
   const plain = assets.captureShared
     .replace("{{COMMAND}}", () => command)
     .replaceAll("{{SOURCE}}", source);
@@ -143,8 +165,11 @@ function captureCommand(
     ].join("\n");
   }
 
-  const template =
-    transport === "powershell" ? assets.capturePowerShell : assets.capturePosix;
+  const template = {
+    posix: assets.capturePosix,
+    powershell: assets.capturePowerShell,
+    file: assets.captureFile,
+  }[transport];
   return template.replaceAll("{{SOURCE}}", source).trimEnd();
 }
 

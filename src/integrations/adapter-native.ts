@@ -68,7 +68,7 @@ export async function planClaudeCode(
       "claude-rule",
       root,
       path.join(claudeRoot, "rules", "friction.md"),
-      instruction(context, "claude-code", "posix"),
+      instruction(context, "claude-code", "file"),
       context.undo,
       context.scope === "user" ? "private" : "shared",
     ),
