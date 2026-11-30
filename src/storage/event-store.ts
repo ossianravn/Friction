@@ -6,11 +6,7 @@ import { FrictionFailure } from "../domain/failures.js";
 import { installPrivateFileExclusively } from "../platform/fs.js";
 import { createEventId } from "../platform/ids.js";
 import type { FrictionPaths } from "./paths.js";
-import {
-  ensureEventStore,
-  securePrivateStoreFile,
-  verifyPrivateStoreFile,
-} from "./private-store.js";
+import { ensureEventStore } from "./private-store.js";
 
 function serialize(event: FrictionEvent): Uint8Array {
   if (!isFrictionEvent(event)) {
@@ -36,10 +32,6 @@ export async function writeEvent(
         paths.temporary,
         finalPath,
         serialize(candidate),
-        {
-          temporaryCreated: securePrivateStoreFile,
-          installed: verifyPrivateStoreFile,
-        },
       );
 
       if (result === "installed") {

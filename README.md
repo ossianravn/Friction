@@ -470,10 +470,13 @@ point it at an isolated temporary directory rather than your live private store.
 
 On native Windows, `FRICTION_HOME` must be a fully qualified path on a local volume. A
 private UNC store, device path, drive-relative path, reparse path, or name Windows treats
-as unsafe is rejected. The verified baseline is local NTFS. Before Friction persists
-private bytes, it verifies an inheritance-protected ACL that grants access only to the
-current user and LocalSystem; unverifiable or broadened ACLs fail closed. This protects
-against ordinary cross-account access, not an administrator who can take ownership.
+as unsafe is rejected. The verified baseline is local NTFS. Before Friction reads or
+persists private bytes, it verifies that the store directories carry an
+inheritance-protected ACL that grants access only to the current user and LocalSystem;
+unverifiable or broadened directory ACLs fail closed. Event files inherit that ACL and are
+not checked one by one on every command, which keeps commands fast on a large store;
+`friction doctor` audits each file's own ACL. This protects against ordinary cross-account
+access, not an administrator who can take ownership.
 
 ## Current limitations
 

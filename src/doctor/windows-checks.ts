@@ -9,6 +9,7 @@ import {
   verifyPrivateDirectory,
   windowsAclBridgeAvailable,
 } from "../platform/windows/acl.js";
+import { inspectWindowsStore } from "../platform/windows/store-guard.js";
 import type { FrictionPaths } from "../storage/paths.js";
 import type { DoctorCheck } from "./checks.js";
 
@@ -52,6 +53,34 @@ async function aclDirectoryCheck(
   }
 }
 
+// Everyday commands trust the private directory ACL that event files inherit. Doctor is
+// where each file's own ACL is audited, in one PowerShell launch for the whole store.
+async function eventFileAclCheck(paths: FrictionPaths): Promise<DoctorCheck | null> {
+  const name = "event-file-acl";
+
+  try {
+    const { audit } = await inspectWindowsStore(
+      paths.home,
+      [paths.events],
+      paths.events,
+    );
+
+    if (audit === null) {
+      return null;
+    }
+
+    return audit.unsafeCount === 0
+      ? { name, status: "ok", message: `${audit.fileCount} event files keep the private Windows ACL.` }
+      : {
+          name,
+          status: "error",
+          message: `${audit.unsafeCount} of ${audit.fileCount} event files do not match the private Windows ACL policy.`,
+        };
+  } catch {
+    return { name, status: "error", message: "Event file ACLs are not verifiable." };
+  }
+}
+
 export async function windowsPrivateStoreChecks(
   paths: FrictionPaths,
 ): Promise<{ checks: DoctorCheck[]; safeToRead: boolean }> {
@@ -86,6 +115,12 @@ export async function windowsPrivateStoreChecks(
   const safeToRead = !checks.some((check) => check.status === "error");
 
   if (safeToRead) {
+    const fileAcl = await eventFileAclCheck(paths);
+
+    if (fileAcl !== null) {
+      checks.push(fileAcl);
+    }
+
     try {
       const temporary = await lstat(paths.temporary);
 

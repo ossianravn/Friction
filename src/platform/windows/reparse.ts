@@ -13,7 +13,7 @@ export type SafePathInspection = {
 
 type ExpectedKind = "file" | "directory" | "file-or-missing" | "directory-or-missing";
 
-function isInspection(value: unknown): value is SafePathInspection {
+export function isInspection(value: unknown): value is SafePathInspection {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
@@ -32,7 +32,7 @@ function contained(root: string, target: string): boolean {
     !path.win32.isAbsolute(relative);
 }
 
-function componentPaths(root: string, target: string): string[] {
+export function componentPaths(root: string, target: string): string[] {
   const relative = path.win32.relative(root, target);
   const parts = relative === "" ? [] : relative.split(path.win32.sep);
   const components = [root];

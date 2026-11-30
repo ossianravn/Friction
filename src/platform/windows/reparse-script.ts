@@ -1,24 +1,5 @@
-export const windowsReparseScript = String.raw`
-$ErrorActionPreference = 'Stop'
-Set-StrictMode -Version 2
-
-$json = [Environment]::GetEnvironmentVariable(
-  'FRICTION_WINDOWS_PATH_COMPONENTS',
-  'Process'
-)
-
-if ([String]::IsNullOrWhiteSpace($json)) {
-  throw 'missing-input'
-}
-
-$decoded = $json | ConvertFrom-Json
-$components = @()
-foreach ($component in $decoded) {
-  $components += [string]$component
-}
-$results = @()
-
-foreach ($component in $components) {
+export const windowsInspectionFunctions = String.raw`
+function Get-PathInspection($component) {
   try {
     $item = Get-Item -LiteralPath $component -Force
     $attributes = [IO.FileAttributes]$item.Attributes
@@ -30,7 +11,7 @@ foreach ($component in $components) {
     } else {
       'other'
     }
-    $results += [ordered]@{
+    return [ordered]@{
       exists = $true
       kind = $kind
       reparsePoint = [bool]$reparse
@@ -40,7 +21,7 @@ foreach ($component in $components) {
       throw
     }
 
-    $results += [ordered]@{
+    return [ordered]@{
       exists = $false
       kind = 'missing'
       reparsePoint = $false
@@ -48,5 +29,36 @@ foreach ($component in $components) {
   }
 }
 
+function Read-PathList($name) {
+  $json = [Environment]::GetEnvironmentVariable($name, 'Process')
+
+  if ([String]::IsNullOrWhiteSpace($json)) {
+    throw 'missing-input'
+  }
+
+  $paths = @()
+  foreach ($entry in ($json | ConvertFrom-Json)) {
+    $paths += [string]$entry
+  }
+
+  return ,$paths
+}
+`;
+
+const prelude = String.raw`
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2
+`;
+
+const body = String.raw`
+$results = @()
+
+foreach ($component in (Read-PathList 'FRICTION_WINDOWS_PATH_COMPONENTS')) {
+  $results += Get-PathInspection $component
+}
+
 [ordered]@{ items = @($results) } | ConvertTo-Json -Compress -Depth 3
 `;
+
+export const windowsReparseScript =
+  `${prelude}${windowsInspectionFunctions}${body}`;

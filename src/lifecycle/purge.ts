@@ -8,7 +8,6 @@ import {
   type LoadedEvent,
 } from "../storage/load-events.js";
 import { resolveFrictionPaths } from "../storage/paths.js";
-import { verifyPrivateStoreFile } from "../storage/private-store.js";
 import { foldEvents } from "./fold.js";
 
 export type PurgeReceipt = {
@@ -33,11 +32,11 @@ async function assertUnchanged(
     let read;
 
     try {
-      await verifyPrivateStoreFile(eventPath);
       read = await readRegularFileSafely(
         eventsDirectory,
         eventPath,
         entry.bytes.length,
+        { verifiedDirectory: true },
       );
     } catch {
       throw new FrictionFailure("output_conflict");
@@ -105,7 +104,14 @@ export async function purgeObservation(
     await assertUnchanged(paths.events, currentMatches);
 
     try {
-      for (const entry of currentMatches) {
+      // Lifecycle events go first: if the run is interrupted, what is left is still a
+      // valid observation that can be purged again, never an orphaned resolution.
+      const deletionOrder = [
+        ...currentMatches.filter((entry) => entry.event.eventType !== "observation"),
+        ...currentMatches.filter((entry) => entry.event.eventType === "observation"),
+      ];
+
+      for (const entry of deletionOrder) {
         await assertUnchanged(paths.events, [entry]);
         await unlink(path.join(paths.events, entry.fileName));
       }

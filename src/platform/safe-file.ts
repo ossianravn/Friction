@@ -51,6 +51,31 @@ async function inspectPosixPath(
   return "file";
 }
 
+/**
+ * Windows check for a file directly inside a directory the caller has already verified
+ * (the private store). It needs no PowerShell launch: Node reports symlinks and
+ * junctions through lstat, and the directory chain was inspected once up front.
+ */
+async function inspectFileInVerifiedDirectory(
+  target: string,
+): Promise<"file" | "missing"> {
+  try {
+    const status = await lstat(target);
+
+    if (status.isSymbolicLink() || !status.isFile()) {
+      throw new FrictionFailure("safety_failure");
+    }
+
+    return "file";
+  } catch (error) {
+    if (isMissing(error)) {
+      return "missing";
+    }
+
+    throw error;
+  }
+}
+
 function sameFile(
   left: Awaited<ReturnType<FileHandle["stat"]>>,
   right: Awaited<ReturnType<FileHandle["stat"]>>,
@@ -88,13 +113,17 @@ export async function readRegularFileSafely(
   rootValue: string,
   targetValue: string,
   maximumBytes: number,
+  options: { verifiedDirectory?: boolean } = {},
 ): Promise<SafeFileRead> {
   const platform = resolveRuntimePlatform();
+  const launchFree = platform === "win32" && options.verifiedDirectory === true;
   const platformPath = platform === "win32" ? path.win32 : path.posix;
   const root = platformPath.resolve(rootValue);
   const target = platformPath.resolve(targetValue);
   assertPathInsideRoot(root, target, platform);
-  const initial = platform === "win32"
+  const initial = launchFree
+    ? await inspectFileInVerifiedDirectory(target)
+    : platform === "win32"
     ? await inspectWindowsPathComponents(root, target, "file-or-missing")
     : await inspectPosixPath(root, target);
 
@@ -134,7 +163,11 @@ export async function readRegularFileSafely(
       throw new FrictionFailure("safety_failure");
     }
 
-    if (platform === "win32") {
+    if (launchFree) {
+      if ((await inspectFileInVerifiedDirectory(target)) !== "file") {
+        throw new FrictionFailure("safety_failure");
+      }
+    } else if (platform === "win32") {
       await inspectWindowsPathComponents(root, target, "file");
     } else if ((await inspectPosixPath(root, target)) !== "file") {
       throw new FrictionFailure("safety_failure");

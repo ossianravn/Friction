@@ -1,14 +1,4 @@
-export const windowsAclScript = String.raw`
-$ErrorActionPreference = 'Stop'
-Set-StrictMode -Version 2
-
-$target = [Environment]::GetEnvironmentVariable('FRICTION_WINDOWS_ACL_TARGET', 'Process')
-$action = [Environment]::GetEnvironmentVariable('FRICTION_WINDOWS_ACL_ACTION', 'Process')
-
-if ([String]::IsNullOrWhiteSpace($target) -or [String]::IsNullOrWhiteSpace($action)) {
-  throw 'missing-input'
-}
-
+export const windowsAclFunctions = String.raw`
 $current = [Security.Principal.WindowsIdentity]::GetCurrent().User
 $system = [Security.Principal.SecurityIdentifier]::new('S-1-5-18')
 $fullControl = [Security.AccessControl.FileSystemRights]::FullControl
@@ -26,6 +16,78 @@ function Add-PrivateRule($security, $identity, $inheritance) {
   [void]$security.AddAccessRule($rule)
 }
 
+function Test-PrivateAcl($target, $directory) {
+  $sections = [Security.AccessControl.AccessControlSections]::Access -bor
+    [Security.AccessControl.AccessControlSections]::Owner
+  $acl = if ($directory) {
+    [IO.Directory]::GetAccessControl($target, $sections)
+  } else {
+    [IO.File]::GetAccessControl($target, $sections)
+  }
+  $owner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
+  $ownerMatches = $owner.Value -eq $current.Value
+  $inheritanceProtected = $acl.AreAccessRulesProtected
+  $rules = $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
+  $expectedInheritance = if ($directory) {
+    [Security.AccessControl.InheritanceFlags]::ContainerInherit -bor
+      [Security.AccessControl.InheritanceFlags]::ObjectInherit
+  } else {
+    [Security.AccessControl.InheritanceFlags]::None
+  }
+  $seenCurrent = $false
+  $seenSystem = $false
+  $unexpected = 0
+
+  foreach ($rule in $rules) {
+    $identityExpected = $rule.IdentityReference.Value -eq $current.Value -or
+      $rule.IdentityReference.Value -eq $system.Value
+    $rightsExpected = $rule.FileSystemRights -eq $fullControl
+    $inheritanceExpected = -not $directory -or
+      ($rule.InheritanceFlags -eq $expectedInheritance -and
+        $rule.PropagationFlags -eq $none)
+    $ruleExpected = $identityExpected -and
+      $rule.AccessControlType -eq $allow -and
+      $rightsExpected -and
+      $inheritanceExpected
+
+    if (-not $ruleExpected) {
+      $unexpected += 1
+      continue
+    }
+
+    if ($rule.IdentityReference.Value -eq $current.Value) { $seenCurrent = $true }
+    if ($rule.IdentityReference.Value -eq $system.Value) { $seenSystem = $true }
+  }
+
+  $missing = 0
+  if (-not $seenCurrent) { $missing += 1 }
+  if (-not $seenSystem) { $missing += 1 }
+  $ok = $ownerMatches -and $unexpected -eq 0 -and $missing -eq 0 -and
+    (-not $directory -or $inheritanceProtected)
+
+  return [ordered]@{
+    ok = [bool]$ok
+    ownerMatches = [bool]$ownerMatches
+    inheritanceProtected = [bool]$inheritanceProtected
+    unexpectedAceCount = [int]$unexpected
+    missingRuleCount = [int]$missing
+  }
+}
+`;
+
+const actionPrelude = String.raw`
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2
+
+$target = [Environment]::GetEnvironmentVariable('FRICTION_WINDOWS_ACL_TARGET', 'Process')
+$action = [Environment]::GetEnvironmentVariable('FRICTION_WINDOWS_ACL_ACTION', 'Process')
+
+if ([String]::IsNullOrWhiteSpace($target) -or [String]::IsNullOrWhiteSpace($action)) {
+  throw 'missing-input'
+}
+`;
+
+const actionBody = String.raw`
 if ($action -eq 'secure-directory') {
   if (-not [IO.Directory]::Exists($target)) {
     throw 'wrong-kind'
@@ -71,59 +133,8 @@ if ($file -and -not [IO.File]::Exists($target)) {
   throw 'wrong-kind'
 }
 
-$sections = [Security.AccessControl.AccessControlSections]::Access -bor
-  [Security.AccessControl.AccessControlSections]::Owner
-$acl = if ($directory) {
-  [IO.Directory]::GetAccessControl($target, $sections)
-} else {
-  [IO.File]::GetAccessControl($target, $sections)
-}
-$owner = $acl.GetOwner([Security.Principal.SecurityIdentifier])
-$ownerMatches = $owner.Value -eq $current.Value
-$inheritanceProtected = $acl.AreAccessRulesProtected
-$rules = $acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
-$expectedInheritance = if ($directory) {
-  [Security.AccessControl.InheritanceFlags]::ContainerInherit -bor
-    [Security.AccessControl.InheritanceFlags]::ObjectInherit
-} else {
-  [Security.AccessControl.InheritanceFlags]::None
-}
-$seenCurrent = $false
-$seenSystem = $false
-$unexpected = 0
-
-foreach ($rule in $rules) {
-  $identityExpected = $rule.IdentityReference.Value -eq $current.Value -or
-    $rule.IdentityReference.Value -eq $system.Value
-  $rightsExpected = $rule.FileSystemRights -eq $fullControl
-  $inheritanceExpected = -not $directory -or
-    ($rule.InheritanceFlags -eq $expectedInheritance -and
-      $rule.PropagationFlags -eq $none)
-  $ruleExpected = $identityExpected -and
-    $rule.AccessControlType -eq $allow -and
-    $rightsExpected -and
-    $inheritanceExpected
-
-  if (-not $ruleExpected) {
-    $unexpected += 1
-    continue
-  }
-
-  if ($rule.IdentityReference.Value -eq $current.Value) { $seenCurrent = $true }
-  if ($rule.IdentityReference.Value -eq $system.Value) { $seenSystem = $true }
-}
-
-$missing = 0
-if (-not $seenCurrent) { $missing += 1 }
-if (-not $seenSystem) { $missing += 1 }
-$ok = $ownerMatches -and $unexpected -eq 0 -and $missing -eq 0 -and
-  (-not $directory -or $inheritanceProtected)
-
-[ordered]@{
-  ok = [bool]$ok
-  ownerMatches = [bool]$ownerMatches
-  inheritanceProtected = [bool]$inheritanceProtected
-  unexpectedAceCount = [int]$unexpected
-  missingRuleCount = [int]$missing
-} | ConvertTo-Json -Compress
+(Test-PrivateAcl $target $directory) | ConvertTo-Json -Compress
 `;
+
+export const windowsAclScript =
+  `${actionPrelude}${windowsAclFunctions}${actionBody}`;

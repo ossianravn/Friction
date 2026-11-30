@@ -53,3 +53,26 @@ export async function rejectUnsafeStoreDirectory(directory: string): Promise<voi
 }
 
 export const rejectSymlinkedHome = rejectUnsafeStoreDirectory;
+
+export async function storeDirectoryExists(directory: string): Promise<boolean> {
+  try {
+    const status = await lstat(directory);
+
+    if (status.isSymbolicLink() || !status.isDirectory()) {
+      throw new FrictionFailure("safety_failure");
+    }
+
+    return true;
+  } catch (error) {
+    if (
+      error !== null &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "ENOENT"
+    ) {
+      return false;
+    }
+
+    throw error;
+  }
+}

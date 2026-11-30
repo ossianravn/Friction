@@ -8,10 +8,7 @@ import { compareText } from "../domain/sort.js";
 import { readRegularFileSafely } from "../platform/safe-file.js";
 import { screenLoadedEvent } from "../security/screen-event.js";
 import type { FrictionPaths } from "./paths.js";
-import {
-  verifyEventStoreForRead,
-  verifyPrivateStoreFile,
-} from "./private-store.js";
+import { verifyEventStoreForRead } from "./private-store.js";
 
 const MAXIMUM_EVENT_BYTES = 32 * 1_024;
 
@@ -26,7 +23,6 @@ export type EventFindingType =
   | "invalid-event"
   | "filename-mismatch"
   | "unknown-properties"
-  | "unsafe-permissions"
   | "unsafe-path";
 
 export type EventFinding = {
@@ -182,17 +178,11 @@ export async function loadEvents(paths: FrictionPaths): Promise<LoadEventsResult
     const eventPath = path.join(paths.events, entry.name);
 
     try {
-      await verifyPrivateStoreFile(eventPath);
-    } catch {
-      findings.push(finding(entry.name, "unsafe-permissions"));
-      continue;
-    }
-
-    try {
       const read = await readRegularFileSafely(
         paths.events,
         eventPath,
         MAXIMUM_EVENT_BYTES,
+        { verifiedDirectory: true },
       );
 
       if (!read.exists) {
