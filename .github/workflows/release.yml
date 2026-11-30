@@ -25,3 +25,10 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm publish --access public
+      # npm only reports a rejected trusted-publishing login in its debug log and then
+      # fails with a bare E404. Print that reason so the cause is visible in the run.
+      - name: Explain a failed trusted-publishing login
+        if: failure()
+        run: |
+          grep -ih "oidc" "$HOME"/.npm/_logs/*-debug-*.log \
+            || echo "No trusted-publishing lines in the npm debug log."
