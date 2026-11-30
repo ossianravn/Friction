@@ -151,6 +151,15 @@ async function localIdentity(
   };
 }
 
+// Without a usable remote the name comes from the folder. A linked worktree shares the
+// main checkout's Git directory, so name it after that checkout rather than after the
+// worktree folder; otherwise one project shows up under a new name per worktree.
+function localDisplayName(worktree: string, commonDirectory: string): string {
+  return path.basename(commonDirectory) === ".git"
+    ? path.basename(path.dirname(commonDirectory))
+    : path.basename(worktree);
+}
+
 export async function discoverRepository(cwd: string): Promise<RepositoryDiscovery> {
   const topLevelResult = await runGit(
     ["rev-parse", "--path-format=absolute", "--show-toplevel"],
@@ -220,7 +229,7 @@ export async function discoverRepository(cwd: string): Promise<RepositoryDiscove
 
         key = local.key;
         replacementCount += local.replacementCount;
-        displayName = path.basename(worktree);
+        displayName = localDisplayName(worktree, commonDirectory);
       }
     } else {
       const local = await localIdentity(commonDirectory);
@@ -231,7 +240,7 @@ export async function discoverRepository(cwd: string): Promise<RepositoryDiscove
 
       key = local.key;
       replacementCount += local.replacementCount;
-      displayName = path.basename(worktree);
+      displayName = localDisplayName(worktree, commonDirectory);
     }
 
     const branchValue = text(

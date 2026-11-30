@@ -32,10 +32,35 @@ export type StatsData = {
   exactRepeats: Array<{ body: string; count: number }>;
 };
 
+// Counts per repository identity, labelled with the name most of its records carry, so a
+// project recorded under several folder names (worktrees) is reported as one repository.
+function countByRepository(records: readonly ObservationRecord[]): Map<string, number> {
+  const names = new Map<string, Map<string, number>>();
+
+  for (const { observation } of records) {
+    const key = observation.repository?.key ?? "";
+    const counts = names.get(key) ?? new Map<string, number>();
+    increment(counts, observation.repository?.name ?? "none");
+    names.set(key, counts);
+  }
+
+  const byRepository = new Map<string, number>();
+
+  for (const counts of names.values()) {
+    const [label] = [...counts.entries()].sort(
+      ([leftName, left], [rightName, right]) =>
+        right - left || compareText(leftName, rightName),
+    )[0]!;
+    const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
+    byRepository.set(label, (byRepository.get(label) ?? 0) + total);
+  }
+
+  return byRepository;
+}
+
 export function statsData(scope: ScopeDisplay, records: readonly ObservationRecord[]): StatsData {
   const byDay = new Map<string, number>();
   const bySource = new Map<string, number>();
-  const byRepository = new Map<string, number>();
   const byArea = new Map<string, number>();
   const byImpact = new Map<string, number>();
   const byStatus = new Map<string, number>();
@@ -47,7 +72,6 @@ export function statsData(scope: ScopeDisplay, records: readonly ObservationReco
     const observation = record.observation;
     increment(byDay, observation.createdAt.slice(0, 10));
     increment(bySource, observation.source);
-    increment(byRepository, observation.repository?.name ?? "none");
     increment(byArea, observation.area ?? "none");
     increment(byStatus, record.status);
     increment(bodies, observation.body);
@@ -78,7 +102,7 @@ export function statsData(scope: ScopeDisplay, records: readonly ObservationReco
     lastAt: timestamps.at(-1) ?? null,
     byDay: sortedObject(byDay),
     bySource: sortedObject(bySource),
-    byRepository: sortedObject(byRepository),
+    byRepository: sortedObject(countByRepository(records)),
     byArea: sortedObject(byArea),
     byImpact: sortedObject(byImpact),
     byStatus: sortedObject(byStatus),
