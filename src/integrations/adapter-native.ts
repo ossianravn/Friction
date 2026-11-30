@@ -59,9 +59,10 @@ export async function planCodex(
 
 export async function planClaudeCode(
   context: AdapterContext,
+  configRoot: string | null,
 ): Promise<SetupPlan> {
-  const root = requireScopeRoot(context);
-  const claudeRoot = path.join(root, ".claude");
+  const root = configRoot ?? requireScopeRoot(context);
+  const claudeRoot = configRoot ?? path.join(root, ".claude");
   const targets: SetupPlan["targets"] = [
     await planOwnedFile(
       "claude-rule",

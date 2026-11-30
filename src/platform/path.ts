@@ -7,7 +7,6 @@ import {
   resolveRuntimePlatform,
   type RuntimePlatform,
 } from "./runtime-platform.js";
-import { inspectWindowsPathComponents } from "./windows/reparse.js";
 
 export type ResolvedCommand = {
   path: string;
@@ -50,10 +49,6 @@ async function usableCommand(candidate: string, platform: RuntimePlatform): Prom
 
     if (!status.isFile() || status.isSymbolicLink()) {
       return false;
-    }
-
-    if (resolveRuntimePlatform() === "win32") {
-      await inspectWindowsPathComponents(candidate, candidate, "file");
     }
 
     return true;

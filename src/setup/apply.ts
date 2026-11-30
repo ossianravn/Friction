@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { open, unlink } from "node:fs/promises";
+import { open, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 
 import { FrictionFailure } from "../domain/failures.js";
@@ -10,11 +10,7 @@ import {
 } from "../platform/atomic-file.js";
 import { redact } from "../security/redact.js";
 import { resolveFrictionPaths } from "../storage/paths.js";
-import {
-  ensureSetupLockStore,
-  securePrivateStoreFile,
-  verifyPrivateStoreFile,
-} from "../storage/private-store.js";
+import { ensureSetupLockStore } from "../storage/private-store.js";
 import {
   compareSetupPaths,
   createSetupDirectories,
@@ -33,6 +29,22 @@ type StagedTarget = {
   target: SetupTarget;
   temporaryPath: string | null;
 };
+
+// An apply takes seconds. A lock this old was left by a run that was killed, so it is
+// removed instead of blocking that integration forever.
+const STALE_LOCK_MILLISECONDS = 10 * 60_000;
+
+async function removeStaleLock(lockPath: string): Promise<void> {
+  try {
+    const status = await stat(lockPath);
+
+    if (Date.now() - status.mtimeMs > STALE_LOCK_MILLISECONDS) {
+      await unlink(lockPath);
+    }
+  } catch {
+    // Another process released or replaced the lock; the next attempt decides.
+  }
+}
 
 function isCode(error: unknown, code: string): boolean {
   return error !== null && typeof error === "object" && "code" in error && error.code === code;
@@ -54,16 +66,8 @@ async function acquireLock(plan: SetupPlan): Promise<{
 
   for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
+      // The lock lives in the verified private store and inherits its ACL.
       const handle = await open(lockPath, "wx", 0o600);
-
-      try {
-        await securePrivateStoreFile(lockPath);
-        await verifyPrivateStoreFile(lockPath);
-      } catch (error) {
-        await handle.close().catch(() => undefined);
-        await unlink(lockPath).catch(() => undefined);
-        throw error;
-      }
 
       return {
         release: async () => {
@@ -80,6 +84,7 @@ async function acquireLock(plan: SetupPlan): Promise<{
         throw new FrictionFailure("io_error");
       }
 
+      await removeStaleLock(lockPath);
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
   }

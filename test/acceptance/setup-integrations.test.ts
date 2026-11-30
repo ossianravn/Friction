@@ -30,6 +30,29 @@ test("local adapters honor native precedence, partial setup, and shared-skill ow
       : "/usr/bin:/bin",
   };
 
+  // CLAUDE_CONFIG_DIR replaces ~/.claude for user-level rules and skills.
+  const claudePreview = envelope(await runFriction({
+    arguments: ["setup", "claude-code", "--json"],
+    cwd: context.work,
+    home: context.home,
+    environment: {
+      ...environment,
+      CLAUDE_CONFIG_DIR: path.join(context.root, "claude-config"),
+    },
+  }));
+  const claudeTargets = (
+    claudePreview.data["mutations"] as Array<{ path: string }>
+  ).map((mutation) => mutation.path);
+  assert.equal(claudeTargets.length > 0, true);
+  assert.equal(
+    claudeTargets.every(
+      (target) =>
+        target.includes(`${path.sep}claude-config${path.sep}`) &&
+        !target.includes(".claude"),
+    ),
+    true,
+  );
+
   const codexApply = envelope(await runFriction({
     arguments: ["setup", "codex", "--apply", "--json"],
     cwd: context.work,

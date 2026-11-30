@@ -96,6 +96,12 @@ async function scopeRoot(
   return requestedRoot(input.workspace, input.cwd);
 }
 
+// An empty variable means "not set"; resolving "" would silently select the current folder.
+function configuredDirectory(name: string): string | undefined {
+  const value = getEnvironmentValue(name);
+  return value === undefined || value.trim().length === 0 ? undefined : value;
+}
+
 function defaultTransport(
   integration: IntegrationId,
 ): CaptureTransport {
@@ -159,7 +165,7 @@ export async function buildSetupPlan(input: BuildSetupInput): Promise<SetupPlan>
       return planSkills(context);
     case "codex": {
       const configured = input.scope === "user"
-        ? getEnvironmentValue("CODEX_HOME") ?? path.join(userHome, ".codex")
+        ? configuredDirectory("CODEX_HOME") ?? path.join(userHome, ".codex")
         : root;
       const instructionRoot = configured === null
         ? null
@@ -171,8 +177,19 @@ export async function buildSetupPlan(input: BuildSetupInput): Promise<SetupPlan>
 
       return planCodex(context, instructionRoot);
     }
-    case "claude-code":
-      return planClaudeCode(context);
+    case "claude-code": {
+      // CLAUDE_CONFIG_DIR replaces ~/.claude for user-level rules and skills; project
+      // .claude folders are unaffected (code.claude.com/docs/en/claude-directory).
+      const configured = input.scope === "user"
+        ? configuredDirectory("CLAUDE_CONFIG_DIR")
+        : undefined;
+      return planClaudeCode(
+        context,
+        configured === undefined
+          ? null
+          : await requestedRoot(configured, input.cwd),
+      );
+    }
     case "opencode":
       return planOpenCode(context);
     case "pi":
@@ -182,7 +199,7 @@ export async function buildSetupPlan(input: BuildSetupInput): Promise<SetupPlan>
     case "openclaw":
       return planOpenClaw(context);
     case "hermes": {
-      const configured = getEnvironmentValue("HERMES_HOME") ??
+      const configured = configuredDirectory("HERMES_HOME") ??
         path.join(userHome, ".hermes");
       return planHermes(
         context,

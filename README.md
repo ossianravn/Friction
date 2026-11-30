@@ -227,9 +227,10 @@ when you re-run setup or upgrade; turn it off with `--fix-in-session off`.
 On native Windows, Codex receives a PowerShell capture instruction with explicit no-BOM
 UTF-8 handling. Claude Code receives its documented POSIX/Git Bash form. Portable
 instructions include both POSIX and PowerShell forms. Setup preserves unrelated bytes,
-supports a custom `CODEX_HOME` outside your user home, never edits a shell profile, and
-never installs the CLI. Preview creates no files, directories, ACLs, locks, or private
-store.
+supports a custom `CODEX_HOME` or `CLAUDE_CONFIG_DIR` outside your user home, never edits
+a shell profile, and never installs the CLI. An instruction file that is not UTF-8 (for
+example UTF-16 from Windows PowerShell 5 redirection) is reported as a conflict rather
+than rewritten. Preview creates no files, directories, ACLs, locks, or private store.
 
 #### Integration status
 

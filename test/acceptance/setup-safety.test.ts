@@ -115,6 +115,23 @@ test("standard setup is preview-first, idempotent, reversible, and conflict-safe
   assert.equal(conflict.code, 4);
   assert.equal(JSON.parse(conflict.stdout).error.code, "setup_conflict");
   assert.deepEqual(await treeBytes(context.work), beforeConflict);
+
+  // An instruction file in another encoding is left alone, not re-encoded.
+  const utf16 = Buffer.concat([
+    Buffer.from([0xff, 0xfe]),
+    Buffer.from("# Existing\r\n", "utf16le"),
+  ]);
+  await writeFile(agentsPath, utf16);
+  const foreignEncoding = envelope(await runFriction({
+    arguments: ["setup", "standard", "--json"],
+    cwd: context.work,
+    home: context.home,
+  }));
+  const instructionState = (
+    foreignEncoding.data["mutations"] as Array<{ kind: string; state: string }>
+  ).find((mutation) => mutation.kind === "managed-block")?.state;
+  assert.equal(instructionState, "conflict");
+  assert.equal((await readFile(agentsPath)).equals(utf16), true);
 });
 
 test("setup rechecks preimages and rejects escaped skill roots", async () => {

@@ -182,7 +182,6 @@ export async function loadEvents(paths: FrictionPaths): Promise<LoadEventsResult
         paths.events,
         eventPath,
         MAXIMUM_EVENT_BYTES,
-        { verifiedDirectory: true },
       );
 
       if (!read.exists) {

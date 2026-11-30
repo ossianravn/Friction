@@ -5,7 +5,6 @@ import path from "node:path";
 import { FrictionFailure } from "../domain/failures.js";
 import { resolveRuntimePlatform } from "./runtime-platform.js";
 import { assertPathInsideRoot } from "./safe-path.js";
-import { inspectWindowsPathComponents } from "./windows/reparse.js";
 
 export type SafeFileRead =
   | { exists: false }
@@ -18,18 +17,21 @@ function isMissing(error: unknown): boolean {
     error.code === "ENOENT";
 }
 
-async function inspectPosixPath(
+// Walks from the root to the target without following links. Node reports symlinks and
+// Windows junctions through lstat, so the same check serves every platform and needs no
+// helper process.
+async function inspectPath(
   root: string,
   target: string,
+  platformPath: typeof path.posix,
 ): Promise<"file" | "missing"> {
-  assertPathInsideRoot(root, target);
-  const relative = path.posix.relative(root, target);
-  const parts = relative === "" ? [] : relative.split(path.posix.sep);
+  const relative = platformPath.relative(root, target);
+  const parts = relative === "" ? [] : relative.split(platformPath.sep);
   let current = root;
 
   for (let index = 0; index <= parts.length; index += 1) {
     if (index > 0) {
-      current = path.posix.join(current, parts[index - 1]!);
+      current = platformPath.join(current, parts[index - 1]!);
     }
 
     try {
@@ -49,31 +51,6 @@ async function inspectPosixPath(
   }
 
   return "file";
-}
-
-/**
- * Windows check for a file directly inside a directory the caller has already verified
- * (the private store). It needs no PowerShell launch: Node reports symlinks and
- * junctions through lstat, and the directory chain was inspected once up front.
- */
-async function inspectFileInVerifiedDirectory(
-  target: string,
-): Promise<"file" | "missing"> {
-  try {
-    const status = await lstat(target);
-
-    if (status.isSymbolicLink() || !status.isFile()) {
-      throw new FrictionFailure("safety_failure");
-    }
-
-    return "file";
-  } catch (error) {
-    if (isMissing(error)) {
-      return "missing";
-    }
-
-    throw error;
-  }
 }
 
 function sameFile(
@@ -113,24 +90,13 @@ export async function readRegularFileSafely(
   rootValue: string,
   targetValue: string,
   maximumBytes: number,
-  options: { verifiedDirectory?: boolean } = {},
 ): Promise<SafeFileRead> {
   const platform = resolveRuntimePlatform();
-  const launchFree = platform === "win32" && options.verifiedDirectory === true;
   const platformPath = platform === "win32" ? path.win32 : path.posix;
   const root = platformPath.resolve(rootValue);
   const target = platformPath.resolve(targetValue);
   assertPathInsideRoot(root, target, platform);
-  const initial = launchFree
-    ? await inspectFileInVerifiedDirectory(target)
-    : platform === "win32"
-    ? await inspectWindowsPathComponents(root, target, "file-or-missing")
-    : await inspectPosixPath(root, target);
-
-  if (
-    initial === "missing" ||
-    (typeof initial !== "string" && initial.kind === "missing")
-  ) {
+  if ((await inspectPath(root, target, platformPath)) === "missing") {
     return { exists: false };
   }
 
@@ -163,13 +129,7 @@ export async function readRegularFileSafely(
       throw new FrictionFailure("safety_failure");
     }
 
-    if (launchFree) {
-      if ((await inspectFileInVerifiedDirectory(target)) !== "file") {
-        throw new FrictionFailure("safety_failure");
-      }
-    } else if (platform === "win32") {
-      await inspectWindowsPathComponents(root, target, "file");
-    } else if ((await inspectPosixPath(root, target)) !== "file") {
+    if ((await inspectPath(root, target, platformPath)) !== "file") {
       throw new FrictionFailure("safety_failure");
     }
 

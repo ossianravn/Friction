@@ -3,6 +3,25 @@ import { FrictionFailure } from "../domain/failures.js";
 const startMarker = "<!-- friction:managed:start v1 -->";
 const endMarker = "<!-- friction:managed:end v1 -->";
 
+// The block is spliced into the user's own instruction file as text. A file in another
+// encoding (UTF-16 from Windows PowerShell 5 redirection, a legacy code page) would be
+// corrupted by that round trip, so it is reported as a conflict instead of rewritten.
+function decodeUtf8(bytes: Buffer): string {
+  let text: string;
+
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new FrictionFailure("setup_conflict");
+  }
+
+  if (text.includes("\0")) {
+    throw new FrictionFailure("setup_conflict");
+  }
+
+  return text;
+}
+
 function newlineFor(bytes: Buffer): "\n" | "\r\n" {
   return bytes.includes(Buffer.from("\r\n")) ? "\r\n" : "\n";
 }
@@ -56,7 +75,7 @@ function appendBlock(text: string, managed: string, newline: "\n" | "\r\n"): str
 
 export function applyManagedBlock(original: Buffer, content: Buffer): Buffer {
   const newline = newlineFor(original);
-  const text = original.toString("utf8");
+  const text = decodeUtf8(original);
   const range = markerRange(text);
   const managed = block(content, newline);
   const unrelated = range === null
@@ -66,7 +85,7 @@ export function applyManagedBlock(original: Buffer, content: Buffer): Buffer {
 }
 
 export function removeManagedBlock(original: Buffer): Buffer | null {
-  const text = original.toString("utf8");
+  const text = decodeUtf8(original);
   const range = markerRange(text);
 
   if (range === null) {

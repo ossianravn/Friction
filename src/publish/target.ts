@@ -3,10 +3,8 @@ import { lstat } from "node:fs/promises";
 import path from "node:path";
 
 import { FrictionFailure } from "../domain/failures.js";
-import { resolveRuntimePlatform } from "../platform/runtime-platform.js";
 import { readRegularFileSafely } from "../platform/safe-file.js";
 import { assertPathInsideRoot } from "../platform/safe-path.js";
-import { inspectWindowsPathComponents } from "../platform/windows/reparse.js";
 import { isPublishedObservation } from "./projection.js";
 import type { PublishedObservation, PublishSnapshot } from "./types.js";
 
@@ -29,15 +27,6 @@ export async function rejectSymlinkedPublishParents(
   targetPath: string,
 ): Promise<void> {
   assertPublishPath(root, targetPath);
-
-  if (resolveRuntimePlatform() === "win32") {
-    try {
-      await inspectWindowsPathComponents(root, targetPath, "file-or-missing");
-      return;
-    } catch {
-      throw new FrictionFailure("publish_conflict");
-    }
-  }
 
   const relative = path.relative(root, path.dirname(targetPath));
   const components = relative === "" ? [] : relative.split(path.sep);

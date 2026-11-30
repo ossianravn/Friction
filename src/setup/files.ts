@@ -7,7 +7,6 @@ import { resolveRuntimePlatform } from "../platform/runtime-platform.js";
 import { readRegularFileSafely } from "../platform/safe-file.js";
 import { assertPathInsideRoot } from "../platform/safe-path.js";
 import { assertSafeWindowsPrivateHome } from "../platform/windows/path-policy.js";
-import { inspectWindowsPathComponents } from "../platform/windows/reparse.js";
 import type { FileSnapshot } from "./types.js";
 
 const MAXIMUM_SETUP_FILE_BYTES = 1_048_576;
@@ -67,8 +66,6 @@ export async function canonicalizeSetupRoot(requestedRoot: string): Promise<stri
     }
   }
 
-  await inspectWindowsPathComponents(parsed.root, absolute, "directory-or-missing");
-
   const components = absolute.slice(parsed.root.length).split(path.sep).filter(Boolean);
   let current = parsed.root;
   let nearestExisting = parsed.root;
@@ -127,15 +124,6 @@ async function rejectSymlinkedParents(
   scopeRoot: string,
   targetPath: string,
 ): Promise<void> {
-  if (resolveRuntimePlatform() === "win32") {
-    try {
-      await inspectWindowsPathComponents(scopeRoot, targetPath, "file-or-missing");
-      return;
-    } catch {
-      throw new FrictionFailure("setup_conflict");
-    }
-  }
-
   const relativeParent = path.relative(scopeRoot, path.dirname(targetPath));
   const components = relativeParent === "" ? [] : relativeParent.split(path.sep);
   let current = scopeRoot;
@@ -201,18 +189,7 @@ export async function missingSetupDirectories(
   targetPath: string,
 ): Promise<string[]> {
   assertWithinScope(scopeRoot, targetPath);
-
-  if (resolveRuntimePlatform() === "win32") {
-    try {
-      await inspectWindowsPathComponents(
-        scopeRoot,
-        path.dirname(targetPath),
-        "directory-or-missing",
-      );
-    } catch {
-      throw new FrictionFailure("setup_conflict");
-    }
-  }
+  await rejectSymlinkedParents(scopeRoot, targetPath);
   const missing: string[] = [];
   let current = path.dirname(targetPath);
 
