@@ -150,6 +150,11 @@ test("secret screening removes synthetic canaries from event and command output"
     "encrypted-private-key-canary",
     "openai-assignment-canary",
     "xoxc-1234567890-abcdefghijklmnop",
+    "json-password-canary",
+    "cli-flag-canary",
+    "github_pat_11ABCDEFG0abcdefghijklmnop_qrstuvwx",
+    "url-token-canary",
+    "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnop",
   ];
   const body = [
     "-----BEGIN PRIVATE KEY-----",
@@ -167,6 +172,13 @@ test("secret screening removes synthetic canaries from event and command output"
     "-----END ENCRYPTED PRIVATE KEY-----",
     `MY_OPENAI_API_KEY=${canaries[10]}`,
     canaries[11],
+    `{"password": "${canaries[12]}"}`,
+    `deploy --token ${canaries[13]}`,
+    canaries[14],
+    `https://${canaries[15]}@example.invalid/path`,
+    canaries[16],
+    "Unclear authorization: the route docs never mention scopes.",
+    "cookie: the session expired; sort key: createdAt; class sk-spinner-three-bounce-wrapper.",
     "The monkey wrench was ordinary prose and should remain readable.",
   ].join("\n");
 
@@ -219,7 +231,13 @@ test("secret screening removes synthetic canaries from event and command output"
   ]) {
     assert.equal(event.bytes.includes(marker), true);
   }
-  assert.equal(event.bytes.includes("monkey wrench"), true);
+  for (const prose of [
+    "monkey wrench",
+    "Unclear authorization: the route docs never mention scopes.",
+    "cookie: the session expired; sort key: createdAt; class sk-spinner-three-bounce-wrapper.",
+  ]) {
+    assert.equal(event.bytes.includes(prose), true);
+  }
 });
 
 test("eight concurrent processes create eight intact observations", async () => {
