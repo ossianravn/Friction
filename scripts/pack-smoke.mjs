@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -52,10 +52,19 @@ try {
   const workingDirectory = path.join(temporaryRoot, "work");
   await mkdir(tarballDirectory);
   await mkdir(installDirectory);
+  // Without its own package.json npm installs into the nearest ancestor project, which
+  // on a developer machine can be the home directory.
+  await writeFile(
+    path.join(installDirectory, "package.json"),
+    '{ "name": "friction-pack-smoke", "private": true }\n',
+  );
   await mkdir(userHome);
   await mkdir(workingDirectory);
   const npmEnvironment = childEnvironment({
     npm_config_cache: path.join(temporaryRoot, "npm-cache"),
+    // "npm run" exports the developer's allow-scripts setting to child processes, and
+    // npm then refuses the project-scoped install below as if it were a CLI flag.
+    npm_config_allow_scripts: undefined,
     npm_config_dry_run: "false",
   });
 

@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
 import { envelope, makeAcceptanceFixture } from "../support/acceptance.js";
 import { runFriction, runGit } from "../support/process.js";
+
+// The restricted PATH below hides the friction command, but repository-scope setup still
+// has to find Git, which Windows does not keep in System32.
+function windowsGitDirectory(): string {
+  const lookup = spawnSync("where", ["git"], { encoding: "utf8" });
+  return path.dirname(lookup.stdout.split(/\r?\n/)[0]!.trim());
+}
 
 test("local adapters honor native precedence, partial setup, and shared-skill ownership", async () => {
   const context = await makeAcceptanceFixture("friction-integrations-");
@@ -18,7 +26,7 @@ test("local adapters honor native precedence, partial setup, and shared-skill ow
     USERPROFILE: userHome,
     CODEX_HOME: codexHome,
     PATH: process.platform === "win32"
-      ? "C:\\Windows\\System32"
+      ? `C:\\Windows\\System32;${windowsGitDirectory()}`
       : "/usr/bin:/bin",
   };
 
