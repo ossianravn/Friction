@@ -142,12 +142,12 @@ export function parseRequest(arguments_: readonly string[]): ParsedRequest {
       return parseSetup(arguments_.slice(1));
     }
 
-    throw new FrictionFailure("invalid_input");
+    throw new FrictionFailure("invalid_input", "usage");
   } catch (error) {
     if (error instanceof FrictionFailure) {
       throw error;
     }
 
-    throw new FrictionFailure("invalid_input");
+    throw new FrictionFailure("invalid_input", "usage");
   }
 }

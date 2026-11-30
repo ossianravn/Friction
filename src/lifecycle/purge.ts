@@ -36,7 +36,6 @@ async function assertUnchanged(
         eventsDirectory,
         eventPath,
         entry.bytes.length,
-        { verifiedDirectory: true },
       );
     } catch {
       throw new FrictionFailure("output_conflict");
@@ -57,7 +56,7 @@ export async function purgeObservation(
   apply: boolean,
 ): Promise<PurgeReceipt> {
   if (!/^fr_[0-9a-f]{32}$/.test(observationId)) {
-    throw new FrictionFailure("invalid_input");
+    throw new FrictionFailure("invalid_input", "id_invalid");
   }
 
   const paths = resolveFrictionPaths();

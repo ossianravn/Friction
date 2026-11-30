@@ -147,11 +147,12 @@ export async function runCli(
     return result.exitCode ?? 0;
   } catch (error) {
     const code = failureCode(error);
+    const reason = error instanceof FrictionFailure ? error.reason : undefined;
 
     if (json) {
-      writeJsonError(io.stdout, initialCommand, code);
+      writeJsonError(io.stdout, initialCommand, code, reason);
     } else {
-      writeHumanError(io.stderr, code);
+      writeHumanError(io.stderr, code, reason);
     }
 
     return errorRegistry[code].exitCode;

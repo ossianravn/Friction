@@ -71,7 +71,7 @@ export async function changeLifecycle(
   clock: Clock = systemClock,
 ): Promise<LifecycleReceipt> {
   if (!/^fr_[0-9a-f]{32}$/.test(input.observationId)) {
-    throw new FrictionFailure("invalid_input");
+    throw new FrictionFailure("invalid_input", "id_invalid");
   }
 
   const source = input.source ?? "manual";

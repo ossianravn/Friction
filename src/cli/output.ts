@@ -1,4 +1,8 @@
-import type { FailureCode } from "../domain/failures.js";
+import {
+  failureReasons,
+  type FailureCode,
+  type FailureReason,
+} from "../domain/failures.js";
 import type { ImplementedCommand } from "./requests.js";
 import { errorRegistry } from "./errors.js";
 
@@ -35,10 +39,18 @@ export function writeJsonSuccess(
   );
 }
 
+function failureMessage(code: FailureCode, reason: FailureReason | undefined): string {
+  const message = errorRegistry[code].message;
+  return reason === undefined
+    ? message
+    : `${message.replace(/\.$/, "")}: ${failureReasons[reason]}.`;
+}
+
 export function writeJsonError(
   output: WritableOutput,
   command: CommandName,
   code: FailureCode,
+  reason?: FailureReason,
 ): void {
   const definition = errorRegistry[code];
   output.write(
@@ -48,7 +60,7 @@ export function writeJsonError(
       command,
       error: {
         code,
-        message: definition.message,
+        message: failureMessage(code, reason),
         retryable: definition.retryable,
       },
       warnings: [],
@@ -56,6 +68,10 @@ export function writeJsonError(
   );
 }
 
-export function writeHumanError(output: WritableOutput, code: FailureCode): void {
-  output.write(`Error: ${errorRegistry[code].message}\n`);
+export function writeHumanError(
+  output: WritableOutput,
+  code: FailureCode,
+  reason?: FailureReason,
+): void {
+  output.write(`Error: ${failureMessage(code, reason)}\n`);
 }
