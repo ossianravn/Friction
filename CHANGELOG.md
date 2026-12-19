@@ -4,6 +4,15 @@ Every version of `@ossianravn/friction`, newest first. After updating, reapply s
 each agent you use (`friction setup <integration> --apply`) so installed instructions
 and skills match the new version.
 
+## 0.3.4 - 2026-12-19
+
+- The README is rewritten and shorter. It shows a saved note and the start of a review,
+  and gives the steps to install, review, fix and remove.
+- New pages in the GitHub repository list the commands, the setup for other agents and for
+  one repository, the stored data, and solutions to common problems.
+- The commands, the agent instructions and the skills are the same as in 0.3.3. Your
+  current setup continues to work.
+
 ## 0.3.3 - 2026-11-30
 
 - Claude Code now records a note by writing it to a file with its file tool and feeding
